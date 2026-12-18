@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
@@ -12,44 +12,82 @@ import {
   X,
 } from 'lucide-react';
 import cinemaMark from '../assets/cinema-mark.svg';
-import { AddMovieModal } from '../components/AddMovieModal.jsx';
+import { MovieFormModal } from '../components/MovieFormModal.jsx';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/movies', label: 'All Movies', icon: Film },
+  { to: '/movies', label: 'All Movies', icon: Film, end: true },
   { to: '/watchlist', label: 'Watchlist', icon: Bookmark },
   { to: '/watched', label: 'Watched', icon: CheckCircle2 },
   { to: '/favorites', label: 'Favorites', icon: Heart },
   { to: '/statistics', label: 'Statistics', icon: BarChart3 },
 ];
 
-const ROUTE_TITLES = {
-  '/': 'Dashboard',
-  '/movies': 'All Movies',
-  '/watchlist': 'Watchlist',
-  '/watched': 'Watched',
-  '/favorites': 'Favorites',
-  '/statistics': 'Statistics',
+const getRouteTitle = (pathname) => {
+  if (pathname === '/') return 'Dashboard';
+  if (pathname === '/movies') return 'All Movies';
+  if (pathname.startsWith('/movies/')) return 'Movie Details';
+  if (pathname === '/watchlist') return 'Watchlist';
+  if (pathname === '/watched') return 'Watched';
+  if (pathname === '/favorites') return 'Favorites';
+  if (pathname === '/statistics') return 'Statistics';
+  return 'Movie Watchlist';
 };
 
 export const MainLayout = () => {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [modalState, setModalState] = useState({
+    isOpen: false,
+    mode: 'add',
+    movie: null,
+  });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [feedbackMessage, setFeedbackMessage] = useState(null);
 
-  const currentPageTitle = ROUTE_TITLES[location.pathname] || 'Movie Watchlist';
+  const currentPageTitle = getRouteTitle(location.pathname);
 
   useEffect(() => {
     document.title = `${currentPageTitle} | Movie Watchlist`;
     setMobileMenuOpen(false);
   }, [currentPageTitle, location.pathname]);
 
-  const openAddMovieModal = () => setIsAddModalOpen(true);
+  useEffect(() => {
+    if (!feedbackMessage) return undefined;
+    const timer = setTimeout(() => setFeedbackMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [feedbackMessage]);
 
-  const handleMovieCreated = () => {
+  const showFeedback = useCallback((message) => {
+    setFeedbackMessage(message);
+  }, []);
+
+  const notifyDataChanged = useCallback((message = null) => {
     setRefreshKey((prev) => prev + 1);
-  };
+    if (message) {
+      setFeedbackMessage(message);
+    }
+  }, []);
+
+  const openAddMovieModal = useCallback(() => {
+    setModalState({ isOpen: true, mode: 'add', movie: null });
+  }, []);
+
+  const openEditMovieModal = useCallback((movie) => {
+    setModalState({ isOpen: true, mode: 'edit', movie });
+  }, []);
+
+  const closeMovieModal = useCallback(() => {
+    setModalState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
+
+  const handleMovieSaved = useCallback((savedMovie, mode) => {
+    setRefreshKey((prev) => prev + 1);
+    const title = savedMovie?.title ? `"${savedMovie.title}"` : 'Movie';
+    setFeedbackMessage(
+      mode === 'edit' ? `${title} updated successfully.` : `${title} added to your collection.`
+    );
+  }, []);
 
   return (
     <div className="min-h-screen bg-cinema-bg text-cinema-text">
@@ -147,17 +185,47 @@ export const MainLayout = () => {
           </button>
         </header>
 
+        {/* Global polite feedback banner */}
+        <div aria-live="polite" className="px-4 sm:px-6 lg:px-8">
+          {feedbackMessage && (
+            <div className="mx-auto mt-4 flex max-w-7xl items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-4 py-3 text-sm text-emerald-200">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                <span>{feedbackMessage}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackMessage(null)}
+                aria-label="Dismiss notification"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-emerald-200/80 hover:bg-emerald-500/15 hover:text-emerald-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
         <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet context={{ openAddMovieModal, refreshKey }} />
+            <Outlet
+              context={{
+                openAddMovieModal,
+                openEditMovieModal,
+                notifyDataChanged,
+                showFeedback,
+                refreshKey,
+              }}
+            />
           </div>
         </main>
       </div>
 
-      <AddMovieModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onMovieCreated={handleMovieCreated}
+      <MovieFormModal
+        isOpen={modalState.isOpen}
+        mode={modalState.mode}
+        initialMovie={modalState.movie}
+        onClose={closeMovieModal}
+        onSaved={handleMovieSaved}
       />
     </div>
   );

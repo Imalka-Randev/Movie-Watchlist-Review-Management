@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { createMovie } from '../services/movieApi.js';
+import { createMovie, updateMovie } from '../services/movieApi.js';
 import { getApiErrorMessage } from '../services/apiClient.js';
 import { COMMON_GENRES, MOVIE_STATUSES, RATING_OPTIONS } from '../utils/movieConstants.js';
 
-const INITIAL_FORM = {
+const EMPTY_FORM = {
   title: '',
   releaseYear: '',
   genre: '',
@@ -19,13 +19,38 @@ const INITIAL_FORM = {
   watchedDate: '',
 };
 
-export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
+const movieToFormState = (movie) => {
+  if (!movie) return EMPTY_FORM;
+  return {
+    title: movie.title ?? '',
+    releaseYear: movie.releaseYear != null ? String(movie.releaseYear) : '',
+    genre: movie.genre ?? '',
+    duration: movie.duration != null ? String(movie.duration) : '',
+    director: movie.director ?? '',
+    posterUrl: movie.posterUrl ?? '',
+    description: movie.description ?? '',
+    status: movie.status || 'PLANNED',
+    rating: movie.rating != null ? String(movie.rating) : '',
+    review: movie.review ?? '',
+    isFavorite: Boolean(movie.isFavorite),
+    watchedDate: movie.watchedDate ?? '',
+  };
+};
+
+export const MovieFormModal = ({
+  isOpen,
+  mode = 'add',
+  initialMovie = null,
+  onClose,
+  onSaved,
+}) => {
+  const isEditMode = mode === 'edit' && Boolean(initialMovie?.id);
   const dialogRef = useRef(null);
   const pressedOutsideRef = useRef(false);
   const titleId = useId();
   const fieldPrefix = useId();
 
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -33,13 +58,16 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isOpen && !dialog.open) {
+    if (isOpen) {
+      setForm(isEditMode ? movieToFormState(initialMovie) : EMPTY_FORM);
       setError(null);
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
       dialog.close();
     }
-  }, [isOpen]);
+  }, [isOpen, isEditMode, initialMovie]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -91,11 +119,41 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
     }));
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
+  const validateClientForm = () => {
+    if (!form.title.trim()) {
+      return 'Title is required.';
+    }
 
+    if (form.releaseYear.trim() !== '') {
+      const year = Number(form.releaseYear);
+      const maxYear = new Date().getFullYear() + 5;
+      if (!Number.isInteger(year) || year < 1888 || year > maxYear) {
+        return `Release year must be a whole number between 1888 and ${maxYear}.`;
+      }
+    }
+
+    if (form.duration.trim() !== '') {
+      const minutes = Number(form.duration);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+        return 'Duration must be a whole number between 1 and 1440 minutes.';
+      }
+    }
+
+    if (form.posterUrl.trim() !== '') {
+      try {
+        const parsed = new URL(form.posterUrl.trim());
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return 'Poster URL must start with http:// or https://.';
+        }
+      } catch {
+        return 'Poster URL must be a valid URL.';
+      }
+    }
+
+    return null;
+  };
+
+  const buildPayload = () => {
     const payload = {
       title: form.title.trim(),
       genre: form.genre.trim(),
@@ -109,31 +167,76 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
 
     if (form.releaseYear.trim() !== '') {
       payload.releaseYear = Number(form.releaseYear);
-    }
-    if (form.duration.trim() !== '') {
-      payload.duration = Number(form.duration);
-    }
-    if (form.rating !== '') {
-      payload.rating = Number(form.rating);
-    }
-    if (form.watchedDate.trim() !== '') {
-      payload.watchedDate = form.watchedDate.trim();
+    } else if (isEditMode) {
+      payload.releaseYear = null;
     }
 
+    if (form.duration.trim() !== '') {
+      payload.duration = Number(form.duration);
+    } else if (isEditMode) {
+      payload.duration = null;
+    }
+
+    if (form.rating !== '') {
+      payload.rating = Number(form.rating);
+    } else if (isEditMode) {
+      payload.rating = null;
+    }
+
+    const trimmedWatchedDate = form.watchedDate.trim();
+    if (trimmedWatchedDate !== '') {
+      if (isEditMode && form.status !== 'WATCHED' && initialMovie?.status === 'WATCHED' && trimmedWatchedDate === (initialMovie?.watchedDate ?? '')) {
+        payload.watchedDate = null;
+      } else {
+        payload.watchedDate = trimmedWatchedDate;
+      }
+    } else if (isEditMode) {
+      const transitioningToWatched =
+        form.status === 'WATCHED' && initialMovie?.status !== 'WATCHED';
+      if (!transitioningToWatched) {
+        payload.watchedDate = null;
+      }
+    }
+
+    return payload;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError(null);
+
+    const validationError = validateClientForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setSubmitting(true);
+    const payload = buildPayload();
+
     try {
-      const response = await createMovie(payload);
-      setForm(INITIAL_FORM);
-      onMovieCreated?.(response?.data);
+      const response = isEditMode
+        ? await updateMovie(initialMovie.id, payload)
+        : await createMovie(payload);
+
+      setForm(EMPTY_FORM);
+      onSaved?.(response?.data, isEditMode ? 'edit' : 'add');
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to add movie. Please check your inputs.'));
+      setError(
+        getApiErrorMessage(
+          err,
+          isEditMode
+            ? 'Failed to update movie. Please check your inputs.'
+            : 'Failed to add movie. Please check your inputs.'
+        )
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleCancel = () => {
-    setForm(INITIAL_FORM);
     setError(null);
     onClose();
   };
@@ -149,12 +252,12 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
     >
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-cinema-border bg-cinema-surface px-6 py-4">
         <h1 id={titleId} className="text-lg font-semibold text-cinema-text">
-          Add Movie
+          {isEditMode ? 'Edit Movie' : 'Add Movie'}
         </h1>
         <button
           type="button"
           onClick={handleCancel}
-          aria-label="Close add movie dialog"
+          aria-label={isEditMode ? 'Close edit movie dialog' : 'Close add movie dialog'}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-cinema-muted transition hover:bg-cinema-bg hover:text-cinema-text cursor-pointer"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -364,7 +467,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
             htmlFor={`${fieldPrefix}-description`}
             className="mb-1.5 block text-sm font-medium text-cinema-text"
           >
-            Summary
+            Description
           </label>
           <textarea
             id={`${fieldPrefix}-description`}
@@ -387,7 +490,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
           <textarea
             id={`${fieldPrefix}-review`}
             name="review"
-            rows={2}
+            rows={3}
             value={form.review}
             onChange={handleChange}
             placeholder="Share your personal thoughts..."
@@ -426,7 +529,13 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieCreated }) => {
             disabled={submitting}
             className="min-h-10 rounded-lg bg-cinema-primary px-5 py-2 text-sm font-semibold text-cinema-text transition hover:bg-cinema-primary-hover disabled:opacity-60 cursor-pointer"
           >
-            {submitting ? 'Saving...' : 'Save Movie'}
+            {submitting
+              ? isEditMode
+                ? 'Updating...'
+                : 'Saving...'
+              : isEditMode
+                ? 'Save Changes'
+                : 'Save Movie'}
           </button>
         </div>
       </form>

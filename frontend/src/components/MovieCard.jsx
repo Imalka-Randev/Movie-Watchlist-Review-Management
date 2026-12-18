@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Calendar, Clock, Film, Heart, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, CheckCircle2, Clock, Film, Heart, Star } from 'lucide-react';
 import {
   STATUS_BADGE_STYLES,
+  formatDisplayDate,
   formatDuration,
   getStatusLabel,
 } from '../utils/movieConstants.js';
@@ -21,16 +23,17 @@ const getGradientForTitle = (title = '') => {
   return POSTER_GRADIENTS[Math.abs(hash) % POSTER_GRADIENTS.length];
 };
 
-export const MovieCard = ({ movie }) => {
+export const MovieCard = ({ movie, showWatchedDate = false }) => {
   const [imageError, setImageError] = useState(false);
 
   const hasPoster = Boolean(movie.posterUrl) && !imageError;
   const formattedDuration = formatDuration(movie.duration);
+  const formattedWatchedDate = showWatchedDate ? formatDisplayDate(movie.watchedDate) : null;
   const statusStyle =
     STATUS_BADGE_STYLES[movie.status] || 'bg-slate-500/15 text-slate-300 border-slate-500/30';
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-cinema-border/70 bg-cinema-surface shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cinema-border">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-cinema-border/70 bg-cinema-surface shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cinema-primary/60 focus-within:ring-2 focus-within:ring-cinema-rating">
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-cinema-bg">
         {hasPoster ? (
           <img
@@ -84,8 +87,13 @@ export const MovieCard = ({ movie }) => {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-1 text-base font-semibold text-cinema-text">
-          {movie.title}
+        <h3 className="line-clamp-1 text-base font-semibold text-cinema-text transition group-hover:text-cinema-primary">
+          <Link
+            to={`/movies/${movie.id}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {movie.title}
+          </Link>
         </h3>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-cinema-muted">
@@ -103,6 +111,13 @@ export const MovieCard = ({ movie }) => {
             </span>
           )}
         </div>
+
+        {formattedWatchedDate && (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Watched {formattedWatchedDate}</span>
+          </p>
+        )}
 
         {movie.director && (
           <p className="mt-2 line-clamp-1 text-xs text-cinema-muted">
