@@ -72,7 +72,7 @@ export const DashboardPage = () => {
 
       {isLoading ? (
         <LoadingState label="Loading collection overview..." />
-      ) : (
+      ) : combinedError && !statistics && movies.length === 0 ? null : (
         <>
           {/* Summary Stat Cards */}
           <section aria-label="Collection summary metrics">

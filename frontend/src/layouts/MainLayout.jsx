@@ -16,7 +16,7 @@ import { MovieFormModal } from '../components/MovieFormModal.jsx';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/movies', label: 'All Movies', icon: Film, end: true },
+  { to: '/movies', label: 'All Movies', icon: Film, end: false },
   { to: '/watchlist', label: 'Watchlist', icon: Bookmark },
   { to: '/watched', label: 'Watched', icon: CheckCircle2 },
   { to: '/favorites', label: 'Favorites', icon: Heart },
@@ -51,6 +51,17 @@ export const MainLayout = () => {
     document.title = `${currentPageTitle} | Movie Watchlist`;
     setMobileMenuOpen(false);
   }, [currentPageTitle, location.pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!feedbackMessage) return undefined;

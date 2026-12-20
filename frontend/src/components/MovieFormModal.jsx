@@ -437,10 +437,17 @@ export const MovieFormModal = ({
               id={`${fieldPrefix}-watchedDate`}
               name="watchedDate"
               type="date"
+              aria-describedby={`${fieldPrefix}-watchedDate-hint`}
               value={form.watchedDate}
               onChange={handleChange}
               className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text"
             />
+            <p
+              id={`${fieldPrefix}-watchedDate-hint`}
+              className="mt-1 text-[11px] text-cinema-muted"
+            >
+              Auto-fills with today&apos;s date when status is Watched.
+            </p>
           </div>
         </div>
 

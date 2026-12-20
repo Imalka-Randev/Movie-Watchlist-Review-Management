@@ -44,6 +44,15 @@ export const formatDuration = (minutes) => {
 
 export const formatDisplayDate = (dateValue) => {
   if (!dateValue) return null;
+  if (typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+    const [year, month, day] = dateValue.split('-').map(Number);
+    const localDate = new Date(year, month - 1, day);
+    return localDate.toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
   const parsed = new Date(dateValue);
   if (Number.isNaN(parsed.getTime())) return dateValue;
   return parsed.toLocaleDateString(undefined, {
