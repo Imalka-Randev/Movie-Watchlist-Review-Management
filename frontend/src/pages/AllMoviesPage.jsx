@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { useMovies } from '../hooks/useMovies.js';
 import { MovieCard } from '../components/MovieCard.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
@@ -136,7 +136,7 @@ export const AllMoviesPage = () => {
                 value={inputs.title}
                 onChange={handleInputChange}
                 placeholder="Search by title..."
-                className="w-full rounded-lg border border-cinema-border bg-cinema-bg py-2 pl-9 pr-3 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+                className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg pl-9 pr-3 text-sm text-cinema-text placeholder:text-cinema-muted/70"
               />
             </div>
           </div>
@@ -157,7 +157,7 @@ export const AllMoviesPage = () => {
               value={inputs.genre}
               onChange={handleInputChange}
               placeholder="All genres"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 py-2 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
             <datalist id={`${filterIdPrefix}-genre-options`}>
               {COMMON_GENRES.map((genre) => (
@@ -183,7 +183,7 @@ export const AllMoviesPage = () => {
               value={inputs.releaseYear}
               onChange={handleInputChange}
               placeholder="e.g. 2010"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 py-2 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
           </div>
 
@@ -195,20 +195,26 @@ export const AllMoviesPage = () => {
             >
               Status
             </label>
-            <select
-              id={`${filterIdPrefix}-status`}
-              name="status"
-              value={inputs.status}
-              onChange={handleInputChange}
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 py-2 text-sm text-cinema-text"
-            >
-              <option value="">All statuses</option>
-              {MOVIE_STATUSES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id={`${filterIdPrefix}-status`}
+                name="status"
+                value={inputs.status}
+                onChange={handleInputChange}
+                className="h-10 w-full appearance-none rounded-lg border border-cinema-border bg-cinema-bg pl-3 pr-9 text-sm text-cinema-text cursor-pointer"
+              >
+                <option value="">All statuses</option>
+                {MOVIE_STATUSES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cinema-muted"
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
           {/* Rating filter */}
@@ -219,20 +225,26 @@ export const AllMoviesPage = () => {
             >
               Rating
             </label>
-            <select
-              id={`${filterIdPrefix}-rating`}
-              name="rating"
-              value={inputs.rating}
-              onChange={handleInputChange}
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3 py-2 text-sm text-cinema-text"
-            >
-              <option value="">All ratings</option>
-              {RATING_OPTIONS.map((score) => (
-                <option key={score} value={score}>
-                  {score} / 10
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id={`${filterIdPrefix}-rating`}
+                name="rating"
+                value={inputs.rating}
+                onChange={handleInputChange}
+                className="h-10 w-full appearance-none rounded-lg border border-cinema-border bg-cinema-bg pl-3 pr-9 text-sm text-cinema-text cursor-pointer"
+              >
+                <option value="">All ratings</option>
+                {RATING_OPTIONS.map((score) => (
+                  <option key={score} value={score}>
+                    {score} / 10
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cinema-muted"
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
       </section>

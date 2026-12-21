@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { createMovie, updateMovie } from '../services/movieApi.js';
 import { getApiErrorMessage } from '../services/apiClient.js';
 import { COMMON_GENRES, MOVIE_STATUSES, RATING_OPTIONS } from '../utils/movieConstants.js';
@@ -290,7 +290,7 @@ export const MovieFormModal = ({
             value={form.title}
             onChange={handleChange}
             placeholder="e.g. Inception"
-            className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+            className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
           />
         </div>
 
@@ -310,7 +310,7 @@ export const MovieFormModal = ({
               value={form.genre}
               onChange={handleChange}
               placeholder="e.g. Sci-Fi"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
             <datalist id={`${fieldPrefix}-genre-list`}>
               {COMMON_GENRES.map((genre) => (
@@ -335,7 +335,7 @@ export const MovieFormModal = ({
               value={form.releaseYear}
               onChange={handleChange}
               placeholder="e.g. 2010"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
           </div>
         </div>
@@ -348,19 +348,25 @@ export const MovieFormModal = ({
             >
               Status
             </label>
-            <select
-              id={`${fieldPrefix}-status`}
-              name="status"
-              value={form.status}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text"
-            >
-              {MOVIE_STATUSES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id={`${fieldPrefix}-status`}
+                name="status"
+                value={form.status}
+                onChange={handleChange}
+                className="h-10 w-full appearance-none rounded-lg border border-cinema-border bg-cinema-bg pl-3.5 pr-9 text-sm text-cinema-text cursor-pointer"
+              >
+                {MOVIE_STATUSES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cinema-muted"
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
           <div>
@@ -370,20 +376,26 @@ export const MovieFormModal = ({
             >
               Rating (1–10)
             </label>
-            <select
-              id={`${fieldPrefix}-rating`}
-              name="rating"
-              value={form.rating}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text"
-            >
-              <option value="">Not rated</option>
-              {RATING_OPTIONS.map((score) => (
-                <option key={score} value={score}>
-                  {score} / 10
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id={`${fieldPrefix}-rating`}
+                name="rating"
+                value={form.rating}
+                onChange={handleChange}
+                className="h-10 w-full appearance-none rounded-lg border border-cinema-border bg-cinema-bg pl-3.5 pr-9 text-sm text-cinema-text cursor-pointer"
+              >
+                <option value="">Not rated</option>
+                {RATING_OPTIONS.map((score) => (
+                  <option key={score} value={score}>
+                    {score} / 10
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cinema-muted"
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
           <div>
@@ -402,7 +414,7 @@ export const MovieFormModal = ({
               value={form.duration}
               onChange={handleChange}
               placeholder="e.g. 148"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
           </div>
         </div>
@@ -422,7 +434,7 @@ export const MovieFormModal = ({
               value={form.director}
               onChange={handleChange}
               placeholder="e.g. Christopher Nolan"
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
             />
           </div>
 
@@ -440,7 +452,7 @@ export const MovieFormModal = ({
               aria-describedby={`${fieldPrefix}-watchedDate-hint`}
               value={form.watchedDate}
               onChange={handleChange}
-              className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text"
+              className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text"
             />
             <p
               id={`${fieldPrefix}-watchedDate-hint`}
@@ -465,7 +477,7 @@ export const MovieFormModal = ({
             value={form.posterUrl}
             onChange={handleChange}
             placeholder="https://example.com/poster.jpg"
-            className="w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 py-2.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
+            className="h-10 w-full rounded-lg border border-cinema-border bg-cinema-bg px-3.5 text-sm text-cinema-text placeholder:text-cinema-muted/70"
           />
         </div>
 
