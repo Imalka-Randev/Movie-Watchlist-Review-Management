@@ -51,12 +51,9 @@ This application is intentionally designed as a lightweight, single-user full-st
 
 ```text
 Movie Watchlist/
-├── Documents/
-│   ├── Movie_Watchlist_Project_Proposal.pdf
-│   └── REQUIREMENTS_CHECKLIST.md
 ├── backend/
 │   ├── data/
-│   │   └── movies.json
+│   │   └── movies.json        # Pre-seeded with 12 initial movie records
 │   ├── src/
 │   │   ├── config/
 │   │   │   └── env.js
